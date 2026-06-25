@@ -1,17 +1,14 @@
 """
 Token generation helpers.
 
-VULN (python:S2245 - Use of pseudorandom number generator (PRNG) for
-security-sensitive purposes):
-The `random` module is not cryptographically secure and is predictable;
-security tokens must use `secrets` instead.
+FIXED: Use secrets module for cryptographically secure random token generation.
 """
 
-import random
+import secrets
 import string
 
 
 def generate_password_reset_token() -> str:
-    # VULNERABLE: random.choice is not cryptographically secure.
+    # FIXED: Use secrets.choice which is cryptographically secure
     alphabet = string.ascii_letters + string.digits
-    return "".join(random.choice(alphabet) for _ in range(32))
+    return "".join(secrets.choice(alphabet) for _ in range(32))

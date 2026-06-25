@@ -1,18 +1,17 @@
 """
 Authentication helpers.
 
-VULN (python:S4790 - Use of weak hashing algorithm):
-MD5 is cryptographically broken and unsuitable for password storage —
-no salt, fast to brute-force, collision-prone.
+FIXED: Use bcrypt for secure password hashing with salt and appropriate work factor.
 """
 
-import hashlib
+import bcrypt
 
 
 def hash_password(password: str) -> str:
-    # VULNERABLE: MD5 has no salt and is fast to brute force.
-    return hashlib.md5(password.encode("utf-8")).hexdigest()
+    # FIXED: Use bcrypt which is cryptographically secure, includes salt, and is slow to brute force
+    salt = bcrypt.gensalt()
+    return bcrypt.hashpw(password.encode("utf-8"), salt).decode("utf-8")
 
 
 def verify_password(password: str, hashed: str) -> bool:
-    return hash_password(password) == hashed
+    return bcrypt.checkpw(password.encode("utf-8"), hashed.encode("utf-8"))
