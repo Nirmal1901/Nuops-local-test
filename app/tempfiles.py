@@ -10,8 +10,7 @@ import tempfile
 
 
 def write_temp_report(content: str) -> str:
-    # VULNERABLE: race condition between name generation and file creation.
-    path = tempfile.mktemp(suffix=".txt")
-    with open(path, "w") as f:
+    # FIXED: Use TemporaryFile to avoid race condition
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False) as f:
         f.write(content)
-    return path
+        return f.name

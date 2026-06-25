@@ -1,16 +1,12 @@
 """
 Main Flask application.
 
-VULN (python:S4830 / python:S4423 - Disabling TLS certificate validation):
-requests calls are made with verify=False, allowing MITM attacks.
-
-VULN (python:S5146 - Open redirect):
-The redirect target comes directly from a query parameter without
-validation against an allow-list of known-safe destinations.
+FIXED: Added CSRF protection using Flask-WTF extension.
 """
 
 from flask import Flask, request, redirect, jsonify
 import requests
+from flask_wtf.csrf import CSRFProtect
 
 from app.db import get_user_by_username, search_users
 from app.auth import hash_password, verify_password
@@ -23,11 +19,15 @@ from app.random_token import generate_password_reset_token
 from app.logging_conf import log_login_attempt
 
 app = Flask(__name__)
+# Enable CSRF protection for all POST requests
+app.config['WTF_CSRF_ENABLED'] = True
+app.config['SECRET_KEY'] = 'your-secret-key-change-in-production'  # Should be from environment variable
+csrf = CSRFProtect(app)
 
 
 def fetch_external_status(url: str):
-    # VULNERABLE: TLS certificate verification disabled.
-    response = requests.get(url, verify=False, timeout=5)
+    # FIXED: Enable TLS certificate validation
+    response = requests.get(url, verify=True, timeout=5)
     return response.text
 
 
@@ -86,8 +86,11 @@ def reset_password():
 
 @app.route("/go")
 def go():
-    # VULNERABLE: open redirect — `next` is fully attacker-controlled.
+    # FIXED: Validate redirect URL to prevent open redirects
     next_url = request.args.get("next", "/")
+    # Only allow relative URLs (starting with /) for safety
+    if not next_url.startswith('/'):
+        next_url = '/'
     return redirect(next_url)
 
 
